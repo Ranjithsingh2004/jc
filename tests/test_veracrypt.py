@@ -227,6 +227,37 @@ class VeracryptTests(unittest.TestCase):
 
         self.assertEqual(parse(output, quiet=True), expected)
 
+    def test_veracrypt_list_volumes_quoted_paths(self):
+        """
+        Test 'veracrypt --text --list' with quoted paths (VeraCrypt quotes paths that contain spaces)
+        """
+        data = "1: '/home/bob/my vault.hc' /dev/mapper/veracrypt1 '/mnt/my vault'\n" \
+               "2: '/home/bob/bob''s vault.hc' /dev/mapper/veracrypt2 /mnt/two\n" \
+               "3: /home/bob/bob's.hc /dev/mapper/veracrypt3 '/mnt/bob''s vault'\n"
+
+        expected = [
+            {
+                "slot": 1,
+                "path": "/home/bob/my vault.hc",
+                "device": "/dev/mapper/veracrypt1",
+                "mountpoint": "/mnt/my vault"
+            },
+            {
+                "slot": 2,
+                "path": "/home/bob/bob's vault.hc",
+                "device": "/dev/mapper/veracrypt2",
+                "mountpoint": "/mnt/two"
+            },
+            {
+                "slot": 3,
+                "path": "/home/bob/bob's.hc",
+                "device": "/dev/mapper/veracrypt3",
+                "mountpoint": "/mnt/bob's vault"
+            }
+        ]
+
+        self.assertEqual(parse(data, quiet=True), expected)
+
 
 if __name__ == '__main__':
     unittest.main()

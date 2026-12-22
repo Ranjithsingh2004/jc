@@ -83,7 +83,7 @@ import jc.utils
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.1'
+    version = '1.2'
     description = '`veracrypt` command parser'
     author = 'Jake Ob'
     author_email = 'iakopap at gmail.com'
@@ -121,7 +121,14 @@ try:
 except ImportError:
     Volume = Dict[str, Any]  # type: ignore
 
-_volume_line_pattern = r"(?P<slot>[0-9]+): (?P<path>.+?) (?P<device>.+?) (?P<mountpoint>.*)"
+# VeraCrypt puts single quotes around paths with spaces and doubles any single
+# quotes inside of them:
+# 1: '/home/bob/my vault.hc' /dev/mapper/veracrypt1 '/mnt/my vault'
+_quoted_path = r"'(?:[^']|'')*'"
+_volume_line_pattern = (
+    r"(?P<slot>[0-9]+): "
+    + rf"(?P<path>{_quoted_path}(?= )|.+?) (?P<device>.+?) (?P<mountpoint>.*)"
+)
 
 _volume_verbose_pattern = (
     r"(Slot:\s(?P<slot>.+)"
@@ -142,6 +149,12 @@ _volume_verbose_pattern = (
     + r"|Embedded\sBackup\sHeader:\s(?P<backup_header>.+))"
 )
 
+def _unquote(path: str) -> str:
+    if re.fullmatch(_quoted_path, path) and ' ' in path:
+        return path[1:-1].replace("''", "'")
+
+    return path
+
 def _parse_volume(next_lines: List[str]) -> Optional[Volume]:
     next_line = next_lines.pop()
     result = re.match(_volume_line_pattern, next_line)
@@ -151,9 +164,9 @@ def _parse_volume(next_lines: List[str]) -> Optional[Volume]:
         matches = result.groupdict()
         volume: Volume = {  # type: ignore
             "slot": int(matches["slot"]),
-            "path": matches["path"],
+            "path": _unquote(matches["path"]),
             "device": matches["device"],
-            "mountpoint": matches["mountpoint"],
+            "mountpoint": _unquote(matches["mountpoint"]),
         }
 
         return volume
