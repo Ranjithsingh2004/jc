@@ -4,6 +4,7 @@ import unittest.mock
 import json
 from typing import Dict
 import jc.parsers.proc
+import jc.parsers.proc_modules
 import jc.parsers.proc_locks
 import jc.parsers.proc_net_ipv6_route
 import jc.parsers.proc_net_tcp
@@ -374,6 +375,24 @@ class MyTests(unittest.TestCase):
                 with unittest.mock.patch.object(parser, 'parse', return_value=['matched']) as mock_parse:
                     self.assertEqual(jc.parsers.proc.parse(data, quiet=True), ['matched'])
                     mock_parse.assert_called_once()
+
+    def test_proc_file_signature_detection_modules(self):
+        """
+        Test 'proc' detects /proc/modules when the first module has a taint flag, is permanent, or
+        has a 32-bit address
+        """
+        second_line = 'binfmt_misc 24576 1 - Live 0xffffffffc09c0000\n'
+        first_lines = (
+            'nvidia 62734336 0 - Live 0xffffffffc0a5f000 (POE)\n',
+            'zfs 6553600 6 zunicode,zavl, Live 0xffffffffc0a5f000 (PO)\n',
+            'dm_mod 155648 0 [permanent], Live 0xffffffffc0a5f000\n',
+            'nf_nat 49152 1 xt_nat,[permanent], Loading 0xffffffffc0a5f000 (E+)\n',
+            'snd_bcm2835 24576 1 - Live 0xbf0a5000\n'
+        )
+        for first_line in first_lines:
+            data = first_line + second_line
+            self.assertEqual(jc.parsers.proc.parse(data, quiet=True, raw=True),
+                             jc.parsers.proc_modules.parse(data, quiet=True, raw=True))
 
 
 if __name__ == '__main__':

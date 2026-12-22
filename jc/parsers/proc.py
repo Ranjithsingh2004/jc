@@ -126,7 +126,7 @@ from jc.exceptions import ParseError
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.7'
+    version = '1.8'
     description = '`/proc/` file parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -173,7 +173,7 @@ def parse(
         loadavg_p = re.compile(r'^\d+.\d\d \d+.\d\d \d+.\d\d \d+/\d+ \d+$')
         locks_p = re.compile(r'^\d+: (?:POSIX|FLOCK|OFDLCK|ACCESS|LEASE|DELEG)\s+(?:ADVISORY|MANDATORY|ACTIVE|BREAKING|BREAKER)\s+(?:READ|WRITE|UNLCK) ')
         meminfo_p = re.compile(r'^MemTotal:.*\nMemFree:.*\nMemAvailable:.*\n')
-        modules_p = re.compile(r'^\w+ \d+ \d+ (?:-|\w+,).*0x[0-9a-f]{16}\n')
+        modules_p = re.compile(r'^\w+ \d+ \d+ (?:-|[\w,\[\]]+,) (?:Live|Loading|Unloading) 0x[0-9a-f]{8,16}(?: \([^)\n]*\))?\n')
         mtrr_p = re.compile(r'^reg\d+: base=0x[0-9a-f]+ \(')
         pagetypeinfo_p = re.compile(r'^Page block order:\s+\d+\nPages per block:\s+\d+\n\n')
         partitions_p = re.compile(r'^major minor  #blocks  name\n\n\s*\d+\s+\d+\s+\d+ \w+\n')
