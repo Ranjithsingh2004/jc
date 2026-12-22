@@ -44,6 +44,7 @@ Schema:
         "idle_time":                         integer,
         "io_wait_time":                      integer,
         "stolen_time":                       integer,
+        "guest_time":                        integer,     # [0]
         "disk":                              string,
         "total_reads":                       integer,
         "merged_reads":                      integer,
@@ -57,13 +58,14 @@ Schema:
         "io_seconds":                        integer,
         "timestamp":                         string,
         "timezone":                          string,
-        "epoch":                             integer,     # [0]
-        "epoch_utc":                         integer      # [1]
+        "epoch":                             integer,     # [1]
+        "epoch_utc":                         integer      # [2]
       }
     ]
 
-    [0] naive timestamp if -t flag is used
-    [1] aware timestamp if -t flag is used and UTC TZ
+    [0] only exists if vmstat prints the gu column
+    [1] naive timestamp if -t flag is used
+    [2] aware timestamp if -t flag is used and UTC TZ
 
 Examples:
 
@@ -132,7 +134,7 @@ COUNTER_RE = re.compile(r'-?[0-9]+$')
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.6'
+    version = '1.7'
     description = '`vmstat` command parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -160,7 +162,7 @@ def _process(proc_data):
         'runnable_procs', 'uninterruptible_sleeping_procs', 'virtual_mem_used', 'free_mem',
         'buffer_mem', 'cache_mem', 'inactive_mem', 'active_mem', 'swap_in', 'swap_out', 'blocks_in',
         'blocks_out', 'interrupts', 'context_switches', 'user_time', 'system_time', 'idle_time',
-        'io_wait_time', 'stolen_time', 'total_reads', 'merged_reads', 'sectors_read', 'reading_ms',
+        'io_wait_time', 'stolen_time', 'guest_time', 'total_reads', 'merged_reads', 'sectors_read', 'reading_ms',
         'total_writes', 'merged_writes', 'sectors_written', 'writing_ms', 'current_io', 'io_seconds'
     }
 
@@ -217,6 +219,7 @@ def parse(data, raw=False, quiet=False):
     tstamp = None
     tz = None
     columns = 17    # newer vmstat versions print more cpu columns (gu)
+    guest = False
 
     if jc.utils.has_data(data):
 
@@ -241,12 +244,14 @@ def parse(data, raw=False, quiet=False):
                 buff_cache = True
                 tz = line.strip().split()[-1] if tstamp else None
                 columns = max(17, len(line.split()) - (1 if tstamp else 0))
+                guest = 'gu' in line.split()
                 continue
 
             if 'swpd' in line and 'free' in line and 'inact' in line and 'active' in line:
                 buff_cache = False
                 tz = line.strip().split()[-1] if tstamp else None
                 columns = max(17, len(line.split()) - (1 if tstamp else 0))
+                guest = 'gu' in line.split()
                 continue
 
             if 'total' in line and 'merged' in line and 'sectors' in line:
@@ -277,6 +282,7 @@ def parse(data, raw=False, quiet=False):
                     'idle_time': line_list[14],
                     'io_wait_time': line_list[15],
                     'stolen_time': line_list[16],
+                    **({'guest_time': line_list[17]} if guest else {}),
                     'timestamp': ' '.join(line_list[-2:]) if tstamp else None,
                     'timezone': tz or None
                 }

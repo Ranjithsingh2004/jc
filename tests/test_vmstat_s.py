@@ -220,6 +220,25 @@ class MyTests(unittest.TestCase):
         self.assertEqual(result[0]['timezone'], 'UTC')
         self.assertEqual(result[0]['epoch_utc'], 1795110324)
 
+    def test_vmstat_s_guest_time(self):
+        """
+        Test 'vmstat' guest time (gu) column, and that the field does not exist without the column
+        """
+        header = [
+            'procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------',
+            ' r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu'
+        ]
+        row = ' 2  0      0 15589620  34640 612416    0    0  1072    77  441    1  4  1 71  1  0 23'
+        result = list(jc.parsers.vmstat_s.parse(header + [row], quiet=True))
+        self.assertEqual(result[0]['stolen_time'], 0)
+        self.assertEqual(result[0]['guest_time'], 23)
+
+        old_header = [header[0], header[1].replace(' gu', '')]
+        old_row = row.replace('  0 23', '  0')
+        result = list(jc.parsers.vmstat_s.parse(old_header + [old_row], quiet=True))
+        self.assertEqual(result[0]['stolen_time'], 0)
+        self.assertNotIn('guest_time', result[0])
+
 
 if __name__ == '__main__':
     unittest.main()
