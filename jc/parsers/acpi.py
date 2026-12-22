@@ -222,12 +222,13 @@ Examples:
       }
     ]
 """
+import re
 import jc.utils
 
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.8'
+    version = '1.9'
     description = '`acpi` command parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -237,6 +238,13 @@ class info():
 
 
 __version__ = info.version
+
+
+# Battery 0: Charging, 71%, 00:29:20 until charged
+BATTERY_RE = re.compile(
+    r'Battery \d+: (?P<state>[^,:]+), (?P<percent>\d+)%'
+    r'(?:, (?:(?P<until_charged>\d+:\d+:\d+) until charged|(?P<remaining>\d+:\d+:\d+) remaining))?'
+)
 
 
 def _process(proc_data):
@@ -333,19 +341,18 @@ def parse(data, raw=False, quiet=False):
             if obj_type == 'Battery':
                 output_line['type'] = obj_type
                 output_line['id'] = obj_id
-                if 'Not charging' in line:
-                    output_line['state'] = 'Not charging'
-                    output_line['charge_percent'] = line.split()[-1].rstrip('%,')
 
-                if any(word in line for word in ('Charging', 'Discharging', 'Full')):
-                    output_line['state'] = line.split()[2][:-1]
-                    output_line['charge_percent'] = line.split()[3].rstrip('%,')
-                    if 'will never fully discharge' in line or 'rate information unavailable' in line:
-                        pass
-                    elif 'Charging' in line:
-                        output_line['until_charged'] = line.split()[4]
-                    elif 'Discharging' in line:
-                        output_line['charge_remaining'] = line.split()[4]
+                # The state can be any value the kernel reports (e.g. Charging,
+                # Not charging, Unknown). The time is only printed when acpi
+                # can calculate it.
+                battery_match = BATTERY_RE.match(line)
+                if battery_match:
+                    output_line['state'] = battery_match['state']
+                    output_line['charge_percent'] = battery_match['percent']
+                    if battery_match['until_charged']:
+                        output_line['until_charged'] = battery_match['until_charged']
+                    if battery_match['remaining']:
+                        output_line['charge_remaining'] = battery_match['remaining']
 
                 if 'design capacity' in line:
                     output_line['design_capacity_mah'] = line.split()[4]
