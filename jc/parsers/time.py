@@ -58,11 +58,13 @@ https://man7.org/linux/man-pages/man1/time.1.html
       "average_resident_set_size":          integer,
       "signals_delivered":                  integer,
       "page_size":                          integer,
-      "exit_status":                        integer
+      "exit_status":                        integer,
+      "signal":                             integer    # [2]
     }
 
     [0] aka File system inputs
     [1] aka File system outputs
+    [2] only exists if the command was terminated or stopped by a signal
 
 Examples:
 
@@ -127,12 +129,13 @@ Examples:
       "exit_status": "0"
     }
 """
+import re
 import jc.utils
 
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.6'
+    version = '1.7'
     description = '`/usr/bin/time` command parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -141,6 +144,12 @@ class info():
 
 
 __version__ = info.version
+
+
+STATUS_RE = re.compile(
+    r'Command (?:exited with non-zero status (?P<exit_status>\d+)'
+    r'|(?:terminated|stopped) by signal (?P<signal>\d+))\s*$'
+)
 
 
 def _process(proc_data):
@@ -162,7 +171,7 @@ def _process(proc_data):
         'swaps', 'page_reclaims', 'page_faults', 'messages_sent', 'messages_received',
         'signals_received', 'voluntary_context_switches', 'involuntary_context_switches',
         'average_stack_size', 'average_total_size', 'average_resident_set_size',
-        'signals_delivered', 'page_size', 'exit_status'
+        'signals_delivered', 'page_size', 'exit_status', 'signal'
     }
 
     float_list = {'real_time', 'user_time', 'system_time'}
@@ -225,6 +234,16 @@ def parse(data, raw=False, quiet=False):
         time_type = None     # linux_brief, linux_long, bsd_brief, bsd_long, posix
 
         for line in filter(None, jc.utils.splitlines(data)):
+            # GNU time prints one of these before the default or verbose output:
+            # Command exited with non-zero status 2
+            # Command terminated by signal 9
+            # Command stopped by signal 19
+            status_match = STATUS_RE.match(line)
+            if status_match:
+                key = 'exit_status' if status_match['exit_status'] else 'signal'
+                raw_output[key] = status_match[key]
+                continue
+
             # linux default style:
             # 0.00user 0.00system 0:03.00elapsed 0%CPU (0avgtext+0avgdata 2148maxresident)k
             # 0inputs+0outputs (0major+71minor)pagefaults 0swaps

@@ -144,6 +144,31 @@ class MyTests(unittest.TestCase):
         expected = {"command_being_timed":"echo","user_time":5156.2,"system_time":0.05,"cpu_percent":99,"elapsed_time":"1:25:56","average_shared_text_size":0,"average_unshared_data_size":0,"average_stack_size":0,"average_total_size":0,"maximum_resident_set_size":21760,"average_resident_set_size":0,"major_pagefaults":0,"minor_pagefaults":4975,"voluntary_context_switches":1,"involuntary_context_switches":8159,"swaps":0,"block_input_operations":0,"block_output_operations":6272,"messages_sent":0,"messages_received":0,"signals_delivered":0,"page_size":4096,"exit_status":0,"elapsed_time_hours":1,"elapsed_time_minutes":25,"elapsed_time_seconds":56,"elapsed_time_centiseconds":0,"elapsed_time_total_seconds":5156.0}
         self.assertEqual(jc.parsers.time.parse(data, quiet=True), expected)
 
+    def test_time_nonzero_exit(self):
+        '''
+        Test 'time' default output when the command fails
+        '''
+        data = '''Command exited with non-zero status 2
+0.00user 0.00system 0:00.01elapsed 90%CPU (0avgtext+0avgdata 1788maxresident)k
+0inputs+0outputs (0major+85minor)pagefaults 0swaps
+'''
+        expected = {"exit_status":2,"user_time":0.0,"system_time":0.0,"elapsed_time":"0:00.01","cpu_percent":90,"average_shared_text":"0","average_unshared_data_size":0,"maximum_resident_set_size":1788,"block_input_operations":0,"block_output_operations":0,"major_pagefaults":0,"minor_pagefaults":85,"swaps":0,"elapsed_time_hours":0,"elapsed_time_minutes":0,"elapsed_time_seconds":0,"elapsed_time_centiseconds":1,"elapsed_time_total_seconds":0.01}
+        self.assertEqual(jc.parsers.time.parse(data, quiet=True), expected)
+
+    def test_time_verbose_signal(self):
+        '''
+        Test 'time -v' when the command is terminated by a signal
+        '''
+        data = '''Command terminated by signal 9
+	Command being timed: "sleep 100"
+	User time (seconds): 0.00
+	System time (seconds): 0.00
+	Percent of CPU this job got: 100%
+	Exit status: 0
+'''
+        expected = {"signal":9,"command_being_timed":"sleep 100","user_time":0.0,"system_time":0.0,"cpu_percent":100,"exit_status":0}
+        self.assertEqual(jc.parsers.time.parse(data, quiet=True), expected)
+
 
 if __name__ == '__main__':
     unittest.main()
