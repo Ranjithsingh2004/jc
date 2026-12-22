@@ -55,7 +55,7 @@ import jc.utils
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.1'
+    version = '1.2'
     description = '`/proc/version` file parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -71,7 +71,8 @@ __version__ = info.version
 version_pattern = re.compile(r'''
     Linux\ version\ (?P<version>\S+)\s
     \((?P<email>\S+?)\)\s
-    \((?P<gcc>gcc.+)\)\s
+    # the compiler can also be named like x86_64-linux-gnu-gcc-13 or clang
+    \((?P<gcc>\S.+)\)\s
     (?P<build>\#\d\S*)\s
     (?P<flags>[^#\n]*)
     # Debian prints the date as (YYYY-MM-DD)

@@ -83,6 +83,34 @@ class MyTests(unittest.TestCase):
             'date': '2024-02-01'
         })
 
+    def test_proc_version_gcc_target_prefix(self):
+        """
+        Test '/proc/version' when the compiler name starts with the target (Ubuntu 22.10+)
+        """
+        data = 'Linux version 6.8.0-31-generic (buildd@lcy02-amd64-080) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.2.0-23ubuntu4) 13.2.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #31-Ubuntu SMP PREEMPT_DYNAMIC Sat Apr 20 00:40:06 UTC 2024\n'
+        self.assertEqual(jc.parsers.proc_version.parse(data, quiet=True), {
+            'version': '6.8.0-31-generic',
+            'email': 'buildd@lcy02-amd64-080',
+            'gcc': 'x86_64-linux-gnu-gcc-13 (Ubuntu 13.2.0-23ubuntu4) 13.2.0, GNU ld (GNU Binutils for Ubuntu) 2.42',
+            'build': '#31-Ubuntu',
+            'flags': 'SMP PREEMPT_DYNAMIC',
+            'date': 'Sat Apr 20 00:40:06 UTC 2024'
+        })
+
+    def test_proc_version_clang(self):
+        """
+        Test '/proc/version' for a kernel built with clang
+        """
+        data = 'Linux version 6.6.8-1-cachyos (linux@host) (clang version 16.0.6, LLD 16.0.6) #1 SMP PREEMPT_DYNAMIC Thu Dec 21 02:29:41 UTC 2023\n'
+        self.assertEqual(jc.parsers.proc_version.parse(data, quiet=True), {
+            'version': '6.6.8-1-cachyos',
+            'email': 'linux@host',
+            'gcc': 'clang version 16.0.6, LLD 16.0.6',
+            'build': '#1',
+            'flags': 'SMP PREEMPT_DYNAMIC',
+            'date': 'Thu Dec 21 02:29:41 UTC 2023'
+        })
+
 
 if __name__ == '__main__':
     unittest.main()
