@@ -132,7 +132,7 @@ import jc.utils
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.6'
+    version = '1.7'
     description = '`/usr/bin/time` command parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -228,16 +228,21 @@ def parse(data, raw=False, quiet=False):
             # linux default style:
             # 0.00user 0.00system 0:03.00elapsed 0%CPU (0avgtext+0avgdata 2148maxresident)k
             # 0inputs+0outputs (0major+71minor)pagefaults 0swaps
-            if time_type != 'linux_brief' and 'elapsed' in line:
+            # The command in the linux verbose style can contain any text, so
+            # check for that line first.
+            if line.lstrip().startswith('Command being timed: '):
+                time_type = 'linux_long'
+
+            elif time_type == 'linux_long':
+                pass
+
+            elif time_type != 'linux_brief' and 'elapsed' in line:
                 time_type = 'linux_brief'
 
             # BSD/OSX default style:
             #         0.00 real         0.00 user         0.00 sys
             elif time_type != 'bsd_brief' and ' user ' in line:
                 time_type = 'bsd_brief'
-
-            elif time_type != 'linux_long' and 'Command' in line:
-                time_type = 'linux_long'
 
             elif time_type != 'bsd_long' and 'maximum resident set size' in line:
                 time_type = 'bsd_long'
@@ -333,7 +338,10 @@ def parse(data, raw=False, quiet=False):
                 if key == 'minor_reclaiming_a_frame_page_faults':
                     key = 'minor_pagefaults'
 
-                value = linux_long_line[1].replace('%', '')
+                value = linux_long_line[1]
+                if key == 'cpu_percent':
+                    value = value.replace('%', '')
+
                 raw_output[key] = value
 
     if raw:
