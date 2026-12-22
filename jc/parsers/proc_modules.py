@@ -139,7 +139,7 @@ import jc.utils
 
 class info():
     """Provides parser metadata (version, author, etc.)"""
-    version = '1.2'
+    version = '1.3'
     description = '`/proc/modules` file parser'
     author = 'Kelly Brazil'
     author_email = 'kellyjonbrazil@gmail.com'
@@ -169,7 +169,13 @@ def _process(proc_data: List[Dict]) -> List[Dict]:
         "P": "Proprietary or non-GPL-compatible module loaded",
         "O": "Out-of-tree (externally built) module loaded",
         "E": "Unsigned module loaded",
-        "F": "Module was force-loaded"
+        "F": "Module was force-loaded",
+        "C": "Staging driver module loaded",
+        "K": "Live patch module loaded",
+        "X": "Auxiliary taint, defined for and used by distros",
+        "N": "In-kernel test module loaded",
+        "+": "Module is being loaded",
+        "-": "Module is being unloaded"
     }
 
     for entry in proc_data:
@@ -183,7 +189,9 @@ def _process(proc_data: List[Dict]) -> List[Dict]:
             if 'taint_state' in key:
                 taint_pretty[key] = entry[key][1:-1]
                 taint_pretty[key] = list(taint_pretty[key])
-                taint_pretty['taint_state_verbose'] = [taint_map[x] for x in taint_pretty[key]]
+                taint_pretty['taint_state_verbose'] = [
+                    taint_map.get(x, f'Unknown taint flag: {x}') for x in taint_pretty[key]
+                ]
         entry.update(taint_pretty)
 
     return proc_data
